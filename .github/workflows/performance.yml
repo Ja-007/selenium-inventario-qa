@@ -1,0 +1,42 @@
+name: Performance Gatling - Ceiba Inventario QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'URL base del servicio Restful Booker'
+        required: true
+        default: 'https://restful-booker.herokuapp.com'
+
+jobs:
+  gatling-load:
+    name: Gatling (GetBookingLoadSimulation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21 (Temurin) y caché de Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Ejecutar simulación en performance/gatling/pom.xml
+        working-directory: performance/gatling
+        shell: bash
+        run: |
+          mvn gatling:test \
+            -Dgatling.simulationClass=restfulbooker.simulations.load.GetBookingLoadSimulation \
+            -Dapi.baseUrl="${{ inputs.base_url || 'https://restful-booker.herokuapp.com' }}"
+
+      - name: Publicar reporte HTML de Gatling
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gatling-report-run-${{ github.run_number }}
+          path: performance/gatling/target/gatling/
+          retention-days: 30

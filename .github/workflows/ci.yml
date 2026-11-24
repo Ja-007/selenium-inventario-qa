@@ -14,22 +14,20 @@ on:
         type: choice
         options:
           - web-flujo-1-compra-dinamica
-          - web-flujo-1-compra-dinamica-omitiendo-error-decimales
+          - web-flujo-1-decimales
           - web-flujo-1-completo
-          - web-flujo-2-carrito_validaciones
-          - web-individuales-login
-          - web-individuales-productos
+          - web-flujo-2-carrito
+          - web-login
+          - web-productos
           - api-ciclo-reserva
           - api-manejo-errores
           - api-completo
-          - performance-gatling
 
 jobs:
   pruebas-funcionales:
     name: Ceiba (${{ github.event.inputs.suite || 'web-flujo-2-carrito' }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    if: ${{ (github.event.inputs.suite || 'web-flujo-2-carrito') != 'performance-gatling' }}
 
     steps:
       - name: Checkout del repositorio
@@ -80,6 +78,9 @@ jobs:
             "api-completo")
               TAGS="@restful_booker"
               ;;
+            *)
+              TAGS="@flujo2"
+              ;;
           esac
 
           echo "tags=$TAGS" >> $GITHUB_OUTPUT
@@ -104,36 +105,4 @@ jobs:
         with:
           name: serenity-${{ github.event.inputs.suite || 'web-flujo-2-carrito' }}-run-${{ github.run_number }}
           path: target/site/serenity/
-          retention-days: 30
-
-  pruebas-performance:
-    name: Ceiba Performance (Gatling)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    if: ${{ github.event.inputs.suite == 'performance-gatling' }}
-
-    steps:
-      - name: Checkout del repositorio
-        uses: actions/checkout@v4
-
-      - name: Configurar Java 21 (Temurin) y caché de Maven
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'maven'
-
-      - name: Ejecutar simulación Gatling GET /booking
-        working-directory: performance/gatling
-        run: |
-          mvn gatling:test \
-            -Dgatling.simulationClass=restfulbooker.simulations.load.GetBookingLoadSimulation \
-            -Dapi.baseUrl=https://restful-booker.herokuapp.com
-
-      - name: Publicar reporte HTML de Gatling
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gatling-report-run-${{ github.run_number }}
-          path: performance/gatling/target/gatling/
           retention-days: 30
