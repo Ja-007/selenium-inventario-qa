@@ -1,195 +1,139 @@
-name: Colmena Framework Automation
-
+name: CI - Ceiba Inventario QA
 
 on:
-
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
-
     inputs:
-
       suite:
-
-        description: "Suite de pruebas"
-
+        description: 'Suite o flujo de Ceiba a ejecutar'
         required: true
-
-        default: crearcliente
-
+        default: 'web-flujo-2-carrito'
         type: choice
-
         options:
-
-          - crearcliente
-          - crearclientenatural
-          - crearclienteempresa
-          - crearclienteproveedor
-          - crearclienteotro
-          - apihappypath
-          - apiedgecases
-
-
-      headless:
-
-        description: "Ejecutar en modo headless"
-
-        required: true
-
-        default: true
-
-        type: boolean
-
-
+          - web-flujo-1-compra-dinamica
+          - web-flujo-1-decimales
+          - web-flujo-1-completo
+          - web-flujo-2-carrito
+          - web-login
+          - web-productos
+          - api-ciclo-reserva
+          - api-manejo-errores
+          - api-completo
+          - performance-gatling
 
 jobs:
-
-
-  execute:
-
-
-    name: Execute ${{ github.event.inputs.suite }}
-
+  pruebas-funcionales:
+    name: Ceiba (${{ github.event.inputs.suite || 'web-flujo-2-carrito' }})
     runs-on: ubuntu-latest
-
-    timeout-minutes: 40
-
-
+    timeout-minutes: 25
+    if: ${{ (github.event.inputs.suite || 'web-flujo-2-carrito') != 'performance-gatling' }}
 
     steps:
-
-
-      - name: Checkout repository
-
+      - name: Checkout del repositorio
         uses: actions/checkout@v4
 
-
-
-      - name: Setup Java 21
-
+      - name: Configurar Java 21 (Temurin) y caché de Maven
         uses: actions/setup-java@v4
-
         with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
 
-          distribution: temurin
+      - name: Instalar Google Chrome estable
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
 
-          java-version: 21
-
-          cache: maven
-
-
-
-      - name: Show execution parameters
-
-        run: |
-
-          echo "===================================="
-
-          echo "Suite      : ${{ github.event.inputs.suite }}"
-
-          echo "Environment: qa"
-
-          echo "Headless   : ${{ github.event.inputs.headless }}"
-
-          echo "===================================="
-
-
-
-      - name: Execute automation
-
+      - name: Resolver tag de ejecución
+        id: suite_config
         shell: bash
-
         run: |
+          SUITE="${{ github.event.inputs.suite || 'web-flujo-2-carrito' }}"
+          case "$SUITE" in
+            "web-flujo-1-compra-dinamica")
+              TAGS="@compra_dinamica"
+              ;;
+            "web-flujo-1-decimales")
+              TAGS="@compra_dinamica_mas_decimales"
+              ;;
+            "web-flujo-1-completo")
+              TAGS="@flujo1"
+              ;;
+            "web-flujo-2-carrito")
+              TAGS="@flujo2"
+              ;;
+            "web-login")
+              TAGS="@login"
+              ;;
+            "web-productos")
+              TAGS="@productos"
+              ;;
+            "api-ciclo-reserva")
+              TAGS="@ciclo_reserva"
+              ;;
+            "api-manejo-errores")
+              TAGS="@manejo_errores"
+              ;;
+            "api-completo")
+              TAGS="@restful_booker"
+              ;;
+          esac
 
-          SUITE=${{ github.event.inputs.suite }}
+          echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "===================================="
+          echo "Suite : $SUITE"
+          echo "Tags  : $TAGS"
+          echo "===================================="
 
-
-          if [[ "$SUITE" == "apihappypath" || "$SUITE" == "apiedgecases" ]]; then
-
-
-            echo "Ejecutando pruebas API"
-
-
-            mvn clean verify \
-            -Denvironment=qa \
-            -Dcucumber.filter.tags=@$SUITE \
-            -DAPI_BASE_URL=https://reqres.in \
-            -DAPI_KEY=${{ secrets.API_KEY }}
-
-
-
-          else
-
-
-            echo "Ejecutando pruebas Web"
-
-
-            mvn clean verify \
-            -Denvironment=qa \
-            -Dcucumber.filter.tags=@$SUITE \
-            -Dheadless.mode=${{ github.event.inputs.headless }}
-
-
-          fi
-
-
-
-      - name: Validar reporte historico generado
-
-        if: always()
-
+      - name: Ejecutar pruebas con Maven y Serenity BDD
         shell: bash
-
         run: |
+          mvn clean verify \
+            -Denvironment=qa \
+            -Dapi.target=restfulBooker \
+            -Dheadless.mode=true \
+            -Dtags="${{ steps.suite_config.outputs.tags }}" \
+            -Dcucumber.filter.tags="${{ steps.suite_config.outputs.tags }}"
 
-
-          echo "===================================="
-
-          echo "Buscando reporte Serenity"
-
-          echo "===================================="
-
-
-          if [ -d "historial-reportes" ]; then
-
-
-              ULTIMO_REPORTE=$(find historial-reportes -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
-
-
-              if [ -n "$ULTIMO_REPORTE" ]; then
-
-
-                  echo "Reporte encontrado:"
-                  echo "$ULTIMO_REPORTE"
-
-
-                  echo "ULTIMO_REPORTE=$ULTIMO_REPORTE" >> $GITHUB_ENV
-
-
-              else
-
-                  echo "No hay reportes generados"
-
-              fi
-
-
-          fi
-
-
-
-
-      - name: Upload Serenity evidence
-
+      - name: Publicar reporte HTML de Serenity BDD
         if: always()
-
         uses: actions/upload-artifact@v4
-
-
         with:
+          name: serenity-${{ github.event.inputs.suite || 'web-flujo-2-carrito' }}-run-${{ github.run_number }}
+          path: target/site/serenity/
+          retention-days: 30
 
+  pruebas-performance:
+    name: Ceiba Performance (Gatling)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ github.event.inputs.suite == 'performance-gatling' }}
 
-          name: serenity-${{ github.event.inputs.suite }}
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
 
+      - name: Configurar Java 21 (Temurin) y caché de Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
 
-          path: ${{ env.ULTIMO_REPORTE }}
+      - name: Ejecutar simulación Gatling GET /booking
+        working-directory: performance/gatling
+        run: |
+          mvn gatling:test \
+            -Dgatling.simulationClass=restfulbooker.simulations.load.GetBookingLoadSimulation \
+            -Dapi.baseUrl=https://restful-booker.herokuapp.com
 
-
+      - name: Publicar reporte HTML de Gatling
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gatling-report-run-${{ github.run_number }}
+          path: performance/gatling/target/gatling/
           retention-days: 30
