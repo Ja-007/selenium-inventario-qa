@@ -165,8 +165,7 @@
                 </executions>
 
                 <configuration>
-                    <!-- AGREGAR ESTA LÍNEA -->
-                    <testFailureIgnore>true</testFailureIgnore>
+                    <testFailureIgnore>false</testFailureIgnore>
 
                     <!-- Resto de tu configuración actual -->
                     <includes>

@@ -10,30 +10,22 @@ on:
       suite:
         description: 'Suite o flujo de Ceiba a ejecutar'
         required: true
-        default: 'web-flujo-2-carrito'
+        default: 'web-flujo-2-carrito-validaciones'
         type: choice
         options:
-        - web-flujo-1-compra-dinamica
-
-        - web-flujo-1-compra-dinamica-sin-error-decimales
-
-        - web-flujo-1-completo
-
-        - web-flujo-2-carrito-validaciones
-
-        - web-individual-login
-
-        - web-individual-productos
-
-        - api-ciclo-reserva
-
-        - api-manejo-errores
-
-        - api-completo
+          - web-flujo-1-compra-dinamica
+          - web-flujo-1-compra-dinamica-sin-error-decimales
+          - web-flujo-1-completo
+          - web-flujo-2-carrito-validaciones
+          - web-individual-login
+          - web-individual-productos
+          - api-ciclo-reserva
+          - api-manejo-errores
+          - api-completo
 
 jobs:
   pruebas-funcionales:
-    name: Ceiba (${{ github.event.inputs.suite || 'web-flujo-2-carrito' }})
+    name: Ceiba (${{ github.event.inputs.suite || 'web-flujo-2-carrito-validaciones' }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -57,24 +49,24 @@ jobs:
         id: suite_config
         shell: bash
         run: |
-          SUITE="${{ github.event.inputs.suite || 'web-flujo-2-carrito' }}"
+          SUITE="${{ github.event.inputs.suite || 'web-flujo-2-carrito-validaciones' }}"
           case "$SUITE" in
             "web-flujo-1-compra-dinamica")
               TAGS="@compra_dinamica"
               ;;
-            "web-flujo-1-decimales")
+            "web-flujo-1-compra-dinamica-sin-error-decimales")
               TAGS="@compra_dinamica_mas_decimales"
               ;;
             "web-flujo-1-completo")
               TAGS="@flujo1"
               ;;
-            "web-flujo-2-carrito")
+            "web-flujo-2-carrito-validaciones")
               TAGS="@flujo2"
               ;;
-            "web-login")
+            "web-individual-login")
               TAGS="@login"
               ;;
-            "web-productos")
+            "web-individual-productos")
               TAGS="@productos"
               ;;
             "api-ciclo-reserva")
@@ -111,6 +103,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: serenity-${{ github.event.inputs.suite || 'web-flujo-2-carrito' }}-run-${{ github.run_number }}
+          name: serenity-${{ github.event.inputs.suite || 'web-flujo-2-carrito-validaciones' }}-run-${{ github.run_number }}
           path: target/site/serenity/
           retention-days: 30
