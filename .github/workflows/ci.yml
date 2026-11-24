@@ -1,0 +1,195 @@
+name: Colmena Framework Automation
+
+
+on:
+
+  workflow_dispatch:
+
+    inputs:
+
+      suite:
+
+        description: "Suite de pruebas"
+
+        required: true
+
+        default: crearcliente
+
+        type: choice
+
+        options:
+
+          - crearcliente
+          - crearclientenatural
+          - crearclienteempresa
+          - crearclienteproveedor
+          - crearclienteotro
+          - apihappypath
+          - apiedgecases
+
+
+      headless:
+
+        description: "Ejecutar en modo headless"
+
+        required: true
+
+        default: true
+
+        type: boolean
+
+
+
+jobs:
+
+
+  execute:
+
+
+    name: Execute ${{ github.event.inputs.suite }}
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 40
+
+
+
+    steps:
+
+
+      - name: Checkout repository
+
+        uses: actions/checkout@v4
+
+
+
+      - name: Setup Java 21
+
+        uses: actions/setup-java@v4
+
+        with:
+
+          distribution: temurin
+
+          java-version: 21
+
+          cache: maven
+
+
+
+      - name: Show execution parameters
+
+        run: |
+
+          echo "===================================="
+
+          echo "Suite      : ${{ github.event.inputs.suite }}"
+
+          echo "Environment: qa"
+
+          echo "Headless   : ${{ github.event.inputs.headless }}"
+
+          echo "===================================="
+
+
+
+      - name: Execute automation
+
+        shell: bash
+
+        run: |
+
+          SUITE=${{ github.event.inputs.suite }}
+
+
+          if [[ "$SUITE" == "apihappypath" || "$SUITE" == "apiedgecases" ]]; then
+
+
+            echo "Ejecutando pruebas API"
+
+
+            mvn clean verify \
+            -Denvironment=qa \
+            -Dcucumber.filter.tags=@$SUITE \
+            -DAPI_BASE_URL=https://reqres.in \
+            -DAPI_KEY=${{ secrets.API_KEY }}
+
+
+
+          else
+
+
+            echo "Ejecutando pruebas Web"
+
+
+            mvn clean verify \
+            -Denvironment=qa \
+            -Dcucumber.filter.tags=@$SUITE \
+            -Dheadless.mode=${{ github.event.inputs.headless }}
+
+
+          fi
+
+
+
+      - name: Validar reporte historico generado
+
+        if: always()
+
+        shell: bash
+
+        run: |
+
+
+          echo "===================================="
+
+          echo "Buscando reporte Serenity"
+
+          echo "===================================="
+
+
+          if [ -d "historial-reportes" ]; then
+
+
+              ULTIMO_REPORTE=$(find historial-reportes -mindepth 1 -maxdepth 1 -type d | sort | tail -1)
+
+
+              if [ -n "$ULTIMO_REPORTE" ]; then
+
+
+                  echo "Reporte encontrado:"
+                  echo "$ULTIMO_REPORTE"
+
+
+                  echo "ULTIMO_REPORTE=$ULTIMO_REPORTE" >> $GITHUB_ENV
+
+
+              else
+
+                  echo "No hay reportes generados"
+
+              fi
+
+
+          fi
+
+
+
+
+      - name: Upload Serenity evidence
+
+        if: always()
+
+        uses: actions/upload-artifact@v4
+
+
+        with:
+
+
+          name: serenity-${{ github.event.inputs.suite }}
+
+
+          path: ${{ env.ULTIMO_REPORTE }}
+
+
+          retention-days: 30
