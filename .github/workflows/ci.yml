@@ -13,15 +13,23 @@ on:
         default: 'web-flujo-2-carrito'
         type: choice
         options:
-          - web-flujo-1-compra-dinamica
-          - web-flujo-1-decimales
-          - web-flujo-1-completo
-          - web-flujo-2-carrito
-          - web-login
-          - web-productos
-          - api-ciclo-reserva
-          - api-manejo-errores
-          - api-completo
+        - web-flujo-1-compra-dinamica
+
+        - web-flujo-1-compra-dinamica-sin-error-decimales
+
+        - web-flujo-1-completo
+
+        - web-flujo-2-carrito-validaciones
+
+        - web-individual-login
+
+        - web-individual-productos
+
+        - api-ciclo-reserva
+
+        - api-manejo-errores
+
+        - api-completo
 
 jobs:
   pruebas-funcionales:
