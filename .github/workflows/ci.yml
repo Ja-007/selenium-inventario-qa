@@ -14,11 +14,11 @@ on:
         type: choice
         options:
           - web-flujo-1-compra-dinamica
-          - web-flujo-1-decimales
+          - web-flujo-1-compra-dinamica-omitiendo-error-decimales
           - web-flujo-1-completo
-          - web-flujo-2-carrito
-          - web-login
-          - web-productos
+          - web-flujo-2-carrito_validaciones
+          - web-individuales-login
+          - web-individuales-productos
           - api-ciclo-reserva
           - api-manejo-errores
           - api-completo
