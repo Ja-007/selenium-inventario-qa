@@ -1,4 +1,4 @@
-# Ceiba QA Technical Test
+# Selenium QA Technical Test
 
 
 
@@ -44,13 +44,13 @@ Suite de automatización de pruebas funcionales (**Web** y **API**) y de **Perfo
 
 
 
-Clonar el repositorio o descomprimir `ceiba-inventario-qa.zip` en una ubicación local e ingresar a:
+Clonar el repositorio o descomprimir `Selenium-inventario-qa.zip` en una ubicación local e ingresar a:
 
 
 
 ```text
 
-ceiba-inventario-qa/
+Selenium-inventario-qa/
 
 ```
 
@@ -60,7 +60,7 @@ ceiba-inventario-qa/
 
 
 
-Abrir la carpeta raíz `ceiba-inventario-qa/` en IntelliJ IDEA (o tu IDE preferido) reconociendo el proyecto Maven principal (`pom.xml`) y el submódulo de rendimiento en `performance/gatling/pom.xml`.
+Abrir la carpeta raíz `Selenium-inventario-qa/` en IntelliJ IDEA (o tu IDE preferido) reconociendo el proyecto Maven principal (`pom.xml`) y el submódulo de rendimiento en `performance/gatling/pom.xml`.
 
 
 
